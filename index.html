@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>StudyFlow</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    margin:0;
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#1e3a8a;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+input, select{
+    width:100%;
+    padding:10px;
+    margin-top:8px;
+    margin-bottom:12px;
+    border:1px solid #ccc;
+    border-radius:6px;
+}
+
+button{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:10px 16px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.task{
+    padding:12px;
+    border-left:5px solid #2563eb;
+    background:#f8fafc;
+    margin-bottom:10px;
+}
+
+.high{
+    border-left-color:#dc2626;
+}
+
+.medium{
+    border-left-color:#f59e0b;
+}
+
+.low{
+    border-left-color:#16a34a;
+}
+
+.plan{
+    padding:10px;
+    background:#eef2ff;
+    margin:6px 0;
+    border-radius:6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📚 StudyFlow</h1>
+
+<div class="card">
+<h2>Nueva tarea</h2>
+
+<input id="subject" placeholder="Asignatura">
+
+<input id="task" placeholder="Nombre de la tarea">
+
+<input id="deadline" type="date">
+
+<select id="priority">
+<option value="high">Alta</option>
+<option value="medium">Media</option>
+<option value="low">Baja</option>
+</select>
+
+<button onclick="addTask()">Guardar tarea</button>
+</div>
+
+<div class="card">
+<h2>Tareas pendientes</h2>
+<div id="tasks"></div>
+</div>
+
+<div class="card">
+<h2>Planificador de estudio</h2>
+
+<input id="examName" placeholder="Asignatura examen">
+
+<input id="examDate" type="date">
+
+<input id="availableHours" type="number" placeholder="Horas disponibles por día">
+
+<button onclick="generatePlan()">Generar plan</button>
+
+<div id="studyPlan"></div>
+</div>
+
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+renderTasks();
+
+function addTask(){
+
+    const subject = document.getElementById("subject").value;
+    const task = document.getElementById("task").value;
+    const deadline = document.getElementById("deadline").value;
+    const priority = document.getElementById("priority").value;
+
+    if(!subject || !task || !deadline){
+        alert("Completa todos los campos");
+        return;
+    }
+
+    tasks.push({
+        subject,
+        task,
+        deadline,
+        priority
+    });
+
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    renderTasks();
+
+    document.getElementById("subject").value="";
+    document.getElementById("task").value="";
+    document.getElementById("deadline").value="";
+}
+
+function renderTasks(){
+
+    const container = document.getElementById("tasks");
+
+    container.innerHTML="";
+
+    tasks.sort((a,b)=>
+      new Date(a.deadline)-new Date(b.deadline)
+    );
+
+    tasks.forEach((t,index)=>{
+
+        container.innerHTML += `
+        <div class="task ${t.priority}">
+            <strong>${t.subject}</strong><br>
+            ${t.task}<br>
+            📅 ${t.deadline}
+            <br><br>
+            <button onclick="removeTask(${index})">
+                Eliminar
+            </button>
+        </div>
+        `;
+    });
+}
+
+function removeTask(index){
+    tasks.splice(index,1);
+
+    localStorage.setItem(
+      "tasks",
+      JSON.stringify(tasks)
+    );
+
+    renderTasks();
+}
+
+function generatePlan(){
+
+    const examName =
+      document.getElementById("examName").value;
+
+    const examDate =
+      document.getElementById("examDate").value;
+
+    const availableHours =
+      Number(
+        document.getElementById("availableHours").value
+      );
+
+    if(!examName || !examDate || !availableHours){
+        alert("Completa todos los campos");
+        return;
+    }
+
+    const today = new Date();
+
+    const exam = new Date(examDate);
+
+    const diffTime =
+      exam.getTime() - today.getTime();
+
+    const days =
+      Math.ceil(diffTime / (1000*60*60*24));
+
+    const container =
+      document.getElementById("studyPlan");
+
+    container.innerHTML="";
+
+    if(days <= 0){
+        container.innerHTML =
+          "<p>La fecha debe ser futura.</p>";
+        return;
+    }
+
+    for(let i=1;i<=days;i++){
+
+        const d = new Date();
+
+        d.setDate(d.getDate()+i);
+
+        container.innerHTML += `
+        <div class="plan">
+        📘 ${examName}
+        - ${d.toLocaleDateString()}
+        - ${availableHours} h de estudio
+        </div>
+        `;
+    }
+}
+
+</script>
+
+</body>
+</html>
